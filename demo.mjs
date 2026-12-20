@@ -15,7 +15,7 @@ function fixture(path, sql) {
 try {
   fixture(memory, `
     CREATE TABLE sessions(id, project, summary, ended_at);
-    CREATE TABLE observations(id, project, title, content, updated_at, scope,
+    CREATE TABLE observations(id INTEGER PRIMARY KEY, project, title, content, updated_at, scope,
       deleted_at, superseded_by_sync_id, org, expires_at);
     INSERT INTO sessions VALUES ('a','demo','Cache uses SQLite。','2026-01-01'),
       ('b','other','Cache uses Redis。','2026-01-02');
@@ -41,6 +41,23 @@ try {
   assert.equal(tight.text, notes.text);
   assert.deepEqual(tight.missing, notes.missing);
   assert.deepEqual(recall({...args, keywords:['不存在']}).missing, ['不存在']);
+
+  // Give excluded notes distinct keywords so ranking cannot hide a leak.
+  const notesDb = new DatabaseSync(memory);
+  try {
+    const save = notesDb.prepare('INSERT INTO observations VALUES (?,?,?,?,?,?,?,?,?,?)');
+    const valid = ['demo','Policy','visible','2026-01-01','project',null,null,null,null];
+    save.run(1, ...valid);
+    const variants = [[0,'other'], [4,'personal'], [5,1], [6,1], [7,'team'],
+      [8,'2000-01-01'], [8,'invalid']];
+    for (const [i, [column, value]] of variants.entries()) {
+      save.run(i+2, ...valid.with(column,value).with(2,'excluded-' + i));
+    }
+  } finally { notesDb.close(); }
+  const policy = recall({...args, keywords:['Policy']});
+  assert.equal(policy.text, '[obs/1] Policy visible');
+  assert.equal(policy.historyStatus, '未查询');
+  assert.equal(recall({...args, history:null, keywords:['excluded-']}).text, '');
 
   // Exercise the default budget with long, unpunctuated synthetic messages.
   const keywords = Array.from({length:12}, (_, i) => '压力词' + String(i).padStart(2, '0'));
