@@ -1,0 +1,11 @@
+.local/
+*.sqlite*
+*.db
+*.db-*
+.env
+.env.*
+.codex/config.toml
+query.mjs
+*.jsonl
+*.db.*
+*.log
