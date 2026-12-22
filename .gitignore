@@ -9,3 +9,13 @@ query.mjs
 *.jsonl
 *.db.*
 *.log
+/ENGRAM-REVIEW.md
+/REVIEW.md
+/IMPORT.md
+/RECOVERY.md
+/OFFLINE.md
+*.jsonl.*
+*.bak
+*.sqlite3*
+/private-data/
+/reports/

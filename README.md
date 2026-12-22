@@ -4,6 +4,12 @@ Read-only context retrieval for OpenAI Codex projects. Search local project note
 
 [中文说明](#中文说明) · [License](#license)
 
+## V2 usage dashboard
+
+Download the [offline demo](v2/preview.html) and open it in a browser, or run `node v2/terminal.mjs` with Node.js 24. Both demos use synthetic data. Live collection is optional and requires permission to read project usage events. The Windows isolation probes are experimental.
+
+[中文使用说明与测试步骤](v2/README.md) · [离线面板](v2/preview.html)
+
 ## Try it
 
 Use Node.js 24 with built-in SQLite. No npm install, Codex login or existing database is required for the demo.
