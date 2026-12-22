@@ -119,6 +119,9 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
     memory:resolve(root,'.local/memory/isolated/engram.db'),
     history:resolve(root,'.local/memory/obelisk-codex.sqlite'),
     keywords:process.argv.slice(2), budget:Number(process.env.MNEMO_BUDGET ?? 2000)});
-  if (result.text) console.log(result.text);
+  if (result.text) process.stdout.write(result.text+'\n', err => {
+    if (!err) import('./v2/memory-usage.mjs')
+      .then(m => m.logDelivery(result.tokens)).catch(() => {});
+  });
   console.error(JSON.stringify({...result,text:undefined}));
 }

@@ -51,6 +51,14 @@ Either database may be omitted. Missing files are skipped. Use trusted, reviewed
 - The default 2,000-token budget estimates text and references using ⅓ per ASCII character and 1.5 per other code point. Actual tokenizer counts vary.
 - This preview does not import conversations, start a server or inject results into Codex. Output may contain sensitive text. Review it before sharing or using it in a prompt.
 
+## Verify retrieval and preview filtering
+
+Run `node test-reviewed-recall.mjs` to check project filtering, source labels and all-or-nothing inclusion of reviewed groups at the budget boundary. The test builds temporary SQLite fixtures.
+
+Run `node test-semantic.mjs` to exercise `extract(text, role)` from `semantic-preview.mjs`. This experimental Chinese text filter flags some sensitive blocks and masks common identifiers. It can miss private data. Use synthetic input and review every excerpt before sharing.
+
+Only the `recall.mjs` CLI reports estimated delivery counts to a running local dashboard with a recent heartbeat and a valid session ID. Calling `recall()` directly does not record deliveries.
+
 ## 中文说明
 
 Mnemosyne 为 Codex 项目按需找回上下文。先查项目笔记，再从历史索引补齐未命中的关键词。结果标注来源，例如 `alpha:8` 表示会话 alpha 的第 8 行。

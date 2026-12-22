@@ -22,7 +22,7 @@ const candidates = new Set([
   'v2/isolation-probe.mjs','v2/ContainerFixture.cs','v2/test-container.ps1','v2/git-audit.mjs','v2/test-git-audit.mjs'
 ]);
 // Existing repository files remain outside the proposed release list, even if clean.
-const review = new Set([...candidates,'README.md','LICENSE','demo.mjs','.gitignore','CURRENT.md','START.md','RECALL.md',
+const review = new Set([...candidates,'README.md','LICENSE','demo.mjs','test-reviewed-recall.mjs','semantic-preview.mjs','test-semantic.mjs','.gitignore','CURRENT.md','START.md','RECALL.md',
   'codex-local.ps1','history.mjs','recall.mjs','recall.ps1','test-engram.mjs',
   'test-obelisk.mjs','test-obelisk.ps1','test-recall.mjs']);
 const rules = {
