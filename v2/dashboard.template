@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Mnemosyne · 记忆用量</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f8,#10141b);--card:light-dark(#fff,#191f28);--fg:light-dark(#192839,#e7edf6);--mid:light-dark(#556374,#adb9c9);--line:light-dark(#e2e6ea,#303947);--accent:light-dark(#076e5d,#5edbc1);--ink:light-dark(#0a947d,#50d8bb);--base:light-dark(#9ba8d3,#8694bf);--warn:light-dark(#a64a0a,#ffb176);--tint:color-mix(in srgb,var(--ink) 10%,var(--card))}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,"Microsoft Yahei",sans-serif;font-variant-numeric:tabular-nums;max-width:1080px;padding:0 4% 48px}
+header,.flex,.row,.controls,.brand,.legend,.status{display:flex;align-items:center;gap:12px}
+header,.flex,.row{justify-content:space-between}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:18px;font-weight:700;letter-spacing:-.6px;gap:8px}
+svg{color:var(--accent);flex:none}
+.badge{font-size:12px;background:var(--tint);color:var(--accent);padding:4px 9px;border-radius:6px;letter-spacing:0;font-weight:600}
+button,select{cursor:pointer;font:inherit;color:inherit;background:transparent;border:none;border-radius:7px;padding:6px 10px}
+select,.switch{background:var(--card);border:1px solid var(--line);font-size:13px}
+.switch{display:flex;gap:2px;border-radius:10px;padding:3px;color:var(--mid)}
+button:hover,summary:hover{color:var(--accent)}
+button[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:700}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.status:focus-visible,.day:focus-visible{outline-offset:-3px}
+summary:focus-visible{border-radius:6px}
+select option{background:var(--card);color:var(--fg)}
+h1{font-size:30px;letter-spacing:-1px;margin:0}
+h2{font-size:17px;margin:0}
+p,small,footer,.muted{color:var(--mid)}
+small,footer{font-size:12px}
+p{margin:4px 0 0;font-size:13px}
+.heading{margin:28px 0 18px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0}
+#live{padding:0;overflow:hidden}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'⌄';display:inline-block;font:20px/1 system-ui;transform:rotate(-90deg);color:var(--mid)}
+details[open]>summary:after{transform:none}
+.status{padding:16px 20px;flex-wrap:wrap}
+.status b{color:var(--accent)}
+.grow{flex:1}
+.good{color:var(--accent)}
+.up{color:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr)}
+.stats>div{padding:0 22px;border-left:1px solid var(--line)}
+.stats>div:first-child{border:none;padding-left:0}
+.stats strong{display:block;font-size:clamp(22px,3.2vw,34px);letter-spacing:-1px;margin:2px 0;font-weight:650}
+.legend{gap:18px;font-size:12px;color:var(--mid)}
+.legend span:before{display:inline-block;content:'';background:var(--base);height:10px;width:10px;border-radius:3px;margin-right:6px}
+.legend span+span:before{background:var(--ink)}
+#chart{display:flex;align-items:start;margin:24px 0 8px;gap:10px}
+#axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;line-height:1;font-size:11px;color:var(--mid);height:162px}
+#scroll{overflow-x:auto;flex:1;scrollbar-width:thin;scrollbar-color:var(--mid) var(--bg)}
+#nav{margin-top:12px;gap:6px;flex-wrap:wrap}
+#nav button{background:var(--tint);color:var(--accent);min-height:36px}
+#nav button[aria-disabled=true]{color:var(--mid);background:var(--bg);cursor:default}
+#position{font-size:13px;color:var(--mid)}
+#plot{display:flex;gap:6px;min-width:100%;width:max-content;position:relative}
+#plot:before{position:absolute;inset:6px 0 36px;content:'';background:linear-gradient(to bottom,var(--line) 1px,transparent 1px) 0 0/100% 50%;border-bottom:1px solid var(--line)}
+.day{z-index:1;flex:1;min-width:67px;display:flex;align-items:center;flex-direction:column;font-size:12px;color:var(--mid);padding:6px 0 8px;gap:10px}
+.day[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)}
+.pair{height:150px;width:80%;display:flex;justify-content:center;gap:4px;align-items:end}
+.pair i{width:36%;max-width:25px;background:var(--base);border-radius:4px 4px 0 0}
+.pair i+i{background:var(--ink)}
+#hint{font-size:13px;background:var(--bg);padding:10px 14px;border-radius:8px}
+.row{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr 20px;text-align:right;padding:14px 0;border-top:1px solid var(--line)}
+.row span:first-child{text-align:left}
+.labels{font-size:12px;color:var(--mid);border:0;margin-top:8px}
+.detail{padding:16px;background:var(--bg);border-radius:10px;margin-bottom:12px}
+#live .detail{margin:0 16px 16px}
+.detail .flex,.controls,.top{flex-wrap:wrap}
+.track{height:7px;margin:10px 0;background:var(--line);border-radius:5px;overflow:hidden}
+.track div{height:100%;background:var(--ink)}
+.refs{margin-top:10px;color:var(--accent)}
+.refs summary:after{margin-left:8px;font-size:15px}
+.refs p{overflow-wrap:anywhere}
+footer{text-align:center}
+@media(max-width:660px){
+body{padding:0 12px 36px;font-size:13px}
+.card{padding:15px;border-radius:12px}
+.brand{font-size:15px;gap:6px}
+.brand svg{width:22px}
+.heading{margin:20px 0 10px}
+h1{font-size:25px}
+.stats{grid-template-columns:1fr 1fr;gap:12px}
+.stats>div{padding:0 0 0 12px}
+.stats>div:last-child{grid-column:1/-1;border:0;border-top:1px solid var(--line);padding:10px 0 0}
+.stats>div:last-child strong{display:inline;margin:0 10px;font-size:17px}
+.status{padding:14px;gap:7px;font-size:12px}
+.row{gap:4px;font-size:12px;grid-template-columns:1.35fr 1fr 1fr 1.2fr 14px}
+.controls{gap:5px}
+select,button{padding:6px}
+#live .detail{margin:0 10px 10px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M3 10 16 3l13 7-13 7Z M3 16l13 7 13-7 M3 22l13 7 13-7"/></svg>Mnemosyne <span class="badge">虚构演示</span></div>
+<select id="theme" aria-label="外观"><option value="light dark">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+</header>
+<main>
+<div class="flex heading">
+<div><h1>记忆用量</h1><p>纸飞机项目 · 离线演示 · 未接入会话 · 估算记忆输入 token</p></div>
+<div class="controls">
+<select id="mode" aria-label="状态栏模式"><option value="compact">简洁状态栏</option><option value="full">详细状态栏</option><option value="off">静默模式</option></select>
+<div class="switch" role="group" aria-label="统计范围"><button data-days="7" aria-pressed="true">近 7 天</button><button data-days="30" aria-pressed="false">近 30 天</button><button data-days="0" aria-pressed="false">全部</button></div>
+</div>
+</div>
+<details class="card" id="live" hidden></details>
+<section id="stats" class="card stats" aria-label="用量汇总" aria-live="polite"></section>
+<section class="card">
+<div class="flex top"><h2>每日用量对比</h2><div class="legend" id="legend"><span>可比基线</span><span>对应记忆输入</span></div></div>
+<div id="trend">
+<p id="guide">仅显示有可比基线的日期。可横向滚动，或聚焦图表后用左右键选择日期。</p>
+<div class="flex" id="nav">
+<button id="prev" aria-controls="plot">‹ 更早</button>
+<span id="position"></span>
+<button id="next" aria-controls="plot">更晚 ›</button>
+</div>
+<div id="chart"><div id="axis" aria-hidden="true"></div><div id="scroll"><div id="plot" role="group" aria-label="可比日期" aria-describedby="guide"></div></div></div>
+</div>
+<div id="hint" aria-live="polite"></div>
+</section>
+<section class="card">
+<div class="flex"><h2>逐轮记录</h2><small id="count"></small></div>
+<div class="row labels" id="labels"><span>时间</span><span>记忆用量</span><span>基线</span><span>节省量</span></div>
+<div id="list"></div>
+</section>
+</main>
+<footer>仅使用内置虚构样本 · 无网络请求 · 设置与选择不保存<br>节省率按可比轮次的节省量之和除以基线之和计算。剩余预算不计入节省。</footer>
+<!--DATA-->
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('zh-CN');
+const date=d=>d===0?'今天':d===1?'昨天':d+' 天前';
+const rows=JSON.parse(el('rounds')?.textContent||'[]').sort((a,b)=>a.day-b.day||b.time.localeCompare(a.time));
+const sum=(data,key)=>data.reduce((n,r)=>n+r[key],0);
+function change(d,percent=false){
+  if(d==null)return '—';
+  const value=percent?Math.abs(d).toFixed(1)+'%':fmt(Math.abs(d));
+  return '<span class="'+(d<0?'up':'good')+'">'+(d<0?'增加 ':d>0?'节省 ':'持平 ')+value+'</span>';
+}
+function details(r){
+  if(r.empty)return '<div class="detail">本轮记忆输入 0 / 2,000 token · 恢复 0 条</div>';
+  if(!r.used && !r.restored)return '<div class="detail">本轮未命中 · 补查 '+r.lookups+' 次 · '+r.ms+' ms</div>';
+  const sources=r.sources.filter(x=>/^S[0-9]+$/.test(x));
+  return '<div class="detail"><div class="flex"><b>记忆用量 '+fmt(r.used)+' / 2,000</b><span>剩余 '+fmt(r.remaining)+'</span></div>'+
+    '<div class="track"><div style="width:'+r.used/20+'%"></div></div>'+
+    '<div>'+(r.baseline>0?'基线 '+fmt(r.baseline)+' · '+change(r.delta)+' token · '+change(r.percent,true):'暂无可比基线')+'</div>'+
+    '<p>恢复 '+r.restored+' 条 · 补查 '+r.lookups+' 次 · 去重 '+r.dedup+' 条 · '+r.ms+' ms</p>'+
+    (sources.length?'<details class="refs"><summary>虚构来源编号（'+sources.length+'）</summary><p>'+sources.join(' · ')+'</p></details>':'')+'</div>';
+}
+function live(){
+  const r=rows[0], mode=el('mode').value;
+  el('live').hidden=!r||mode==='off';
+  if(!r||mode==='off'){el('live').replaceChildren();return}
+  if(r.empty){el('live').open=mode==='full';el('live').innerHTML='<summary class="status">空项目 · 暂无已保存记忆</summary>'+details(r);return}
+  el('live').innerHTML='<summary class="status"><b>最新一轮</b><span>'+(r.used?'恢复 '+r.restored+' 条':'本轮未命中')+'</span><span class="grow">'+fmt(r.used)+' / 2,000 token</span>'+(r.baseline>0?change(r.percent,true):'暂无可比基线')+'</summary>'+details(r);
+  el('live').open=mode==='full';
+}
+function show(days){
+  const data=rows.filter(r=>!days||r.day<days);
+  const comparable=data.filter(r=>r.baseline>0);
+  const base=sum(comparable,'baseline'), saved=base-sum(comparable,'used');
+  const metric=(label,value,note)=>'<div><span class="muted">'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></div>';
+  el('stats').innerHTML=metric(saved<0?'累计增加':'累计节省',base?fmt(Math.abs(saved)):'—',base?'输入 token':'暂无可比基线')+
+    metric(saved<0?'加权增加率':'加权节省率',base?(100*Math.abs(saved)/base).toFixed(1)+'%':'—',comparable.length+' / '+data.length+' 轮可比')+
+    metric('累计恢复',fmt(sum(data,'restored'))+' 条','共 '+fmt(sum(data,'lookups'))+' 次补查');
+  const daily=Array.from(new Set(comparable.map(r=>r.day))).reverse().map(day=>{
+    const a=comparable.filter(r=>r.day===day);
+    return {day,used:sum(a,'used'),base:sum(a,'baseline'),n:a.length};
+  });
+  const max=Math.max(2,...daily.map(d=>Math.max(d.base,d.used)));
+  const peak=Math.ceil(max/2)*2;
+  el('axis').innerHTML='<span>'+fmt(peak)+'</span><span>'+fmt(peak/2)+'</span><span>0</span>';
+  const plot=el('plot');
+  plot.replaceChildren();
+  el('trend').hidden=el('legend').hidden=!daily.length;
+  el('nav').hidden=daily.length<2;
+  el('guide').hidden=daily.length<2;
+  el('labels').hidden=!data.length;
+  const missing=rows.length?'该时间段暂无记录，可切换统计范围。':'暂无轮次记录。';
+  el('hint').textContent=!data.length?missing:data.every(r=>r.empty)?'空项目 · 暂无已保存记忆':
+    data.every(r=>!r.restored&&!r.used&&!r.empty)?'本时段均未命中，暂无可比基线。':
+    '暂无可比基线，无法计算节省量。仍可在逐轮记录中查看记忆用量。';
+  let selected=daily.length-1;
+  function selectDay(index,focus=false){
+    const d=daily[index];
+    if(!d)return;
+    selected=index;
+    const button=plot.children[index];
+    for(const b of plot.children){
+      b.tabIndex=b===button?0:-1;
+      b.setAttribute('aria-pressed',String(b===button));
+    }
+    el('prev').setAttribute('aria-disabled',String(index===0));
+    el('next').setAttribute('aria-disabled',String(index===daily.length-1));
+    el('position').textContent=date(d.day)+' · '+(index+1)+' / '+daily.length;
+    el('hint').innerHTML=date(d.day)+' · '+d.n+' 轮可比 · 基线 '+fmt(d.base)+' · 输入 '+fmt(d.used)+' · '+change(d.base-d.used)+' token';
+    const scroll=el('scroll');
+    scroll.scrollLeft=button.offsetLeft+(button.offsetWidth-scroll.clientWidth)/2;
+    if(focus)button.focus();
+  }
+  el('prev').onclick=()=>selectDay(selected-1);
+  el('next').onclick=()=>selectDay(selected+1);
+  for(const [index,d] of daily.entries()){
+    const button=document.createElement('button');
+    button.className='day';
+    button.innerHTML='<span class="pair"><i style="height:'+100*d.base/peak+'%"></i><i style="height:'+100*d.used/peak+'%"></i></span>'+date(d.day);
+    button.setAttribute('aria-label',date(d.day)+'，基线 '+d.base+'，对应记忆输入 '+d.used);
+    button.onclick=()=>selectDay(index);
+    button.onkeydown=e=>{
+      const target={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:daily.length-1}[e.key];
+      if(target===undefined||e.altKey||e.ctrlKey||e.metaKey)return;
+      e.preventDefault();
+      selectDay(target,true);
+    };
+    plot.append(button);
+  }
+  selectDay(selected);
+  el('count').textContent=data.length?data.length+' 轮 · 选择记录展开':'0 轮';
+  el('list').innerHTML=data.map(r=>'<details><summary class="row"><span>'+date(r.day)+' '+r.time+'</span><span>'+(r.empty?'空项目':!r.used&&!r.restored?'未命中':fmt(r.used))+'</span><span>'+(r.baseline>0?fmt(r.baseline):'—')+'</span><span>'+change(r.delta)+'</span></summary>'+details(r)+'</details>').join('')||'<p>'+missing+'</p>';
+}
+el('theme').onchange=e=>document.documentElement.style.colorScheme=e.target.value;
+el('mode').onchange=live;
+const ranges=document.querySelectorAll('[data-days]');
+for(const b of ranges)b.onclick=()=>{
+  for(const item of ranges)item.setAttribute('aria-pressed',String(item===b));
+  show(Number(b.dataset.days));
+};
+live();
+show(7);
+</script>
+</body>
+</html>

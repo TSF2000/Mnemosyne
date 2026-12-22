@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逐轮记忆用量</title><style>
+:root{color-scheme:light dark;--ink:light-dark(#173248,#e1eef7);--gray:light-dark(#8499ad,#8399b1);--accent:light-dark(#007361,#58d6be);--line:color-mix(in srgb,var(--gray) 19%,transparent)}
+body{font:16px/1.6 system-ui,sans-serif;color:var(--ink);margin:5vh auto;padding:0 5%;max-width:680px;font-variant-numeric:tabular-nums}
+small,h2{color:var(--accent)}small{letter-spacing:.12em;font-weight:700}h1{margin:6px 0}p,footer{font-size:14px}details{border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:600;padding:17px 0}strong{float:right}
+section{padding:0 0 25px}.label{display:flex;justify-content:space-between;font-size:14px}.track{margin:6px 0 14px;background:var(--line);height:12px}.track div{height:100%}h2{font-size:21px;margin:22px 0 12px}.up{color:light-dark(#a33c0b,#ffab74)}footer{border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:450px){strong{display:block;float:none;margin-left:20px}}
+</style><small>MNEMOSYNE / 虚构情景</small><h1>逐轮记忆用量</h1>
+<p>前两项使用同一虚构任务的全量总输入作基线，总输入与记忆用量各自向上取整。仅摘要遗漏两项事实。其余为边界测试。</p>
+<details open><summary>统一检索 · 命中 4/4<strong>总输入 108 token</strong></summary>
+<section><div class="label"><span>记忆用量 71 / 2000</span><span>剩余 1929</span></div>
+<div class="track"><div style="width:3.55%;background:var(--ink)"></div></div>
+<h2 class="">节省 2790 token · 96.3%</h2>
+<div class="label"><span>可比基线</span><b>2898</b></div>
+<div class="track"><div style="width:100%;background:var(--gray)"></div></div><div class="label"><span>本轮输入</span><b>108</b></div>
+<div class="track"><div style="width:3.7267080745341614%;background:var(--accent)"></div></div>
+</section></details><details ><summary>仅摘要 · 命中 2/4<strong>总输入 72 token</strong></summary>
+<section><div class="label"><span>记忆用量 36 / 2000</span><span>剩余 1964</span></div>
+<div class="track"><div style="width:1.8%;background:var(--ink)"></div></div>
+<h2 class="">节省 2826 token · 97.5%</h2>
+<div class="label"><span>可比基线</span><b>2898</b></div>
+<div class="track"><div style="width:100%;background:var(--gray)"></div></div><div class="label"><span>本轮输入</span><b>72</b></div>
+<div class="track"><div style="width:2.484472049689441%;background:var(--accent)"></div></div>
+</section></details><details ><summary>无基线<strong>130 token</strong></summary>
+<section><div class="label"><span>记忆用量 130 / 2000</span><span>剩余 1870</span></div>
+<div class="track"><div style="width:6.5%;background:var(--ink)"></div></div>
+<h2 class="">暂无可比基线</h2>
+
+</section></details><details ><summary>零基线<strong>130 token</strong></summary>
+<section><div class="label"><span>记忆用量 130 / 2000</span><span>剩余 1870</span></div>
+<div class="track"><div style="width:6.5%;background:var(--ink)"></div></div>
+<h2 class="">暂无可比基线</h2>
+
+</section></details><details ><summary>用量增加<strong>150 token</strong></summary>
+<section><div class="label"><span>记忆用量 150 / 2000</span><span>剩余 1850</span></div>
+<div class="track"><div style="width:7.5%;background:var(--ink)"></div></div>
+<h2 class="up">增加 50 token · 50.0%</h2>
+<div class="label"><span>可比基线</span><b>100</b></div>
+<div class="track"><div style="width:66.66666666666667%;background:var(--gray)"></div></div><div class="label"><span>本轮输入</span><b>150</b></div>
+<div class="track"><div style="width:100%;background:var(--accent)"></div></div>
+</section></details><footer>按完整文本估算 token，含来源和换行。剩余额度与节省量分开计算。展开各项查看明细。</footer></html>

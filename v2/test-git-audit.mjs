@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import {execFileSync,spawnSync} from 'node:child_process';
+import {copyFileSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+
+const local=resolve(import.meta.dirname,'../.local');
+assert.equal(realpathSync.native(local),local);
+assert(lstatSync(local).isDirectory());
+const cwd=mkdtempSync(resolve(local,'git-test-'));
+const file=p=>resolve(cwd,p);
+const put=(p,s)=>writeFileSync(file(p),s);
+const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^GIT_/i.test(k)));
+Object.assign(env,{GIT_CEILING_DIRECTORIES:local,GIT_CONFIG_NOSYSTEM:'1',
+  GIT_CONFIG_GLOBAL:process.platform==='win32'?'NUL':'/dev/null'});
+const git=(...args)=>execFileSync('git',['-c','user.name=Fixture','-c','user.email=test@example.invalid',
+  '-c','core.autocrlf=false',...args],{cwd,env,encoding:'utf8'});
+git('init','--quiet','--template=','.');
+assert.equal(resolve(git('rev-parse','--show-toplevel').trim()),cwd);
+mkdirSync(file('v2'));
+mkdirSync(file('.local'));
+const script='v2/git-audit.mjs';
+copyFileSync(resolve(import.meta.dirname,'git-audit.mjs'),file(script));
+copyFileSync(import.meta.filename,file('v2/test-git-audit.mjs'));
+const template='v2/dashboard.template', preview='v2/preview.html';
+const ignore='.local/\n/*\n!/v2/\n!/.gitignore\n';
+put('.gitignore',ignore);
+const secret='ghp_'+'z'.repeat(25);
+function check(status,expected={},report=true){
+  const run=spawnSync(process.execPath,[script],{cwd,env,encoding:'utf8'});
+  assert.equal(run.status,status,run.stderr+run.stdout);
+  assert(!run.stdout.includes(secret)&&!run.stderr.includes(secret));
+  if(status===2){
+    assert.equal(run.stdout,'');
+    assert.match(run.stderr,/Audit incomplete/);
+    return;
+  }
+  const [json,...tail]=run.stdout.trim().split(' ');
+  const summary=JSON.parse(json);
+  assert.equal(summary.checkOK,status===0);
+  assert.equal(summary.repositoryReviewRequired,true);
+  for(const [k,v] of Object.entries(expected)) assert.equal(summary[k],v,k);
+  const dir=tail.join(' ');
+  if(!report) return assert.equal(dir,'NO_REPORT');
+  assert(dir.startsWith(file('.local/git-audit-')));
+  const raw=readFileSync(resolve(dir,'inventory.json'),'utf8');
+  assert(!raw.includes(secret));
+  const inventory=JSON.parse(raw);
+  assert.deepEqual(inventory.summary,summary);
+  return inventory;
+}
+const first=check(1,{candidatesOK:false});
+assert(first.absent.includes(template)&&first.absent.includes(preview));
+for(const path of first.absent) put(path,'fiction');
+check(0,{candidatesOK:true});
+git('add','--','v2','.gitignore');
+check(1,{outsideStaged:1,candidatesOK:true});
+git('commit','-qm','fixture');
+renameSync(file(preview),file('.local/held'));
+check(1,{missingCandidates:1});
+renameSync(file('.local/held'),file(preview));
+put('.gitignore','.local/\n');
+check(1,{candidatesOK:true});
+put('.gitignore','.local/probe.html\n');
+check(1,{},false);
+put('.gitignore','');
+check(1,{},false);
+put('.gitignore',ignore);
+git('rm','--cached','--',template);
+check(1,{deletedCandidates:1,candidatesOK:false});
+git('add','--',template);
+put(template,secret);
+put(preview,'fake\0binary');
+check(1,{candidateAlerts:2,indexAlerts:0});
+git('add','--',template);
+put(template,'fiction');
+put(preview,'fiction');
+check(1,{indexAlerts:1,candidateAlerts:0});
+git('commit','-qm','fake key');
+git('add','--',template);
+git('commit','-qm','clean');
+check(0,{historyCandidateAlerts:1,candidatesOK:true});
+put('v2/unknown',secret);
+git('add','--','v2/unknown');
+const blocked=check(1,{outsideStaged:1,outsideIndex:1});
+assert.deepEqual(blocked.index.find(f=>f.path==='v2/unknown').flags,['outside-review']);
+renameSync(file('.local'),file('held-local'));
+check(2);
+console.log('Git audit fixture passed');

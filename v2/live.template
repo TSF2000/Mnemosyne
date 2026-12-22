@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Mnemosyne · 项目用量</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fa,#10151e);--panel:light-dark(white,#19202c);--ink:light-dark(#14243b,#e5edfa);--dim:light-dark(#506278,#adbcd2);--line:light-dark(#dee5ee,#303e51);--accent:light-dark(#006b59,#66e2c9)}
+body{max-width:1040px;margin:auto;padding:22px 4%;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header{border-bottom:1px solid var(--line);padding-bottom:16px}
+b{color:var(--accent)}h1{font-size:26px;margin:24px 0 10px}h2{font-size:17px;margin:0}
+p,small,th{color:var(--dim);font-size:13px;font-weight:400}p{margin:6px 0}
+section{margin:15px 0;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:16px}
+strong{font-size:clamp(19px,2.6vw,26px);display:block}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left;padding-left:0}
+.scroller{overflow:auto}button,select{font:inherit;cursor:pointer;border:1px solid var(--line);color:var(--ink);background:var(--panel);border-radius:8px;padding:5px 11px}
+@media(max-width:720px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}section{padding:14px}}
+select{max-width:100%;padding:9px}
+button:hover,select:hover{border-color:var(--accent)}
+a{color:var(--accent);text-underline-offset:4px}
+.metrics>div:first-child strong{color:var(--accent)}
+strong{overflow-wrap:anywhere}
+.track{height:7px;margin:10px 0;background:var(--line);border-radius:5px;overflow:hidden}
+.track div{height:100%;background:var(--accent)}
+#memory{margin-top:14px}
+#pause{font-size:13px}
+#scope{margin:20px 0 8px}
+h1{margin:0}
+td:last-child{font-weight:650}
+tbody tr:hover{background:var(--bg)}
+@media(max-width:600px){#state{order:3;width:100%}select{width:100%}h1{font-size:22px}}
+</style>
+<header><h2><b>◈</b> Mnemosyne</h2><small id="state" role="status">正在检查数据源</small><button id="pause">暂停刷新</button></header>
+<div id="scope" class="row"><h1>Codex · 项目用量</h1><select id="session" aria-label="按会话查看"></select></div>
+<div class="row"><p id="coverage"></p><button id="order">按非缓存输入排序</button></div>
+<section><div id="metrics" class="metrics"></div>
+<div class="track"><div id="ratio"></div></div><small id="cache"></small></section>
+<section><div class="row"><h2>Mnemosyne · 记忆用量</h2><b id="status"></b></div>
+<div id="memory" class="metrics"></div><p id="reason"></p></section>
+<section><div class="row"><h2 id="title"></h2><small id="count"></small></div>
+<p id="note"></p>
+<div class="scroller"><table><thead><tr><th id="column"></th><th>最后计量时间</th><th>计量次数</th><th>输入</th><th>其中缓存</th><th>非缓存输入</th><th>输出</th><th>其中推理</th><th>合计</th></tr></thead><tbody></tbody></table></div>
+<p id="empty" hidden>尚无计量记录。</p></section>
+<p>仅展示本项目的本地计量，单次调用结束后可能稍有延迟。缓存属于输入，推理属于输出，记忆输入无需重复相加。数值不代表费用或剩余额度。</p>
+<script>
+const data=/*SNAPSHOT*/null;
+const el=id=>document.getElementById(id), fmt=n=>Number.isFinite(n)?n.toLocaleString('zh-CN'):'—';
+const clock=n=>n?new Date(n).toLocaleString('zh-CN',{hour12:false}):'—';
+const sessions=data.sessions.filter(s=>/^[0-9a-f]+$/i.test(s.key)).sort((a,b)=>(b.rows[0]?.stamp||0)-(a.rows[0]?.stamp||0));
+const sum=(list,fn)=>list.reduce((v,item)=>v+fn(item),0);
+const label=s=>'会话 '+s.key.slice(0,6).toUpperCase();
+const select=el('session');
+select.add(new Option('全部会话 · '+sessions.length,''));
+for(const s of sessions)select.add(new Option(label(s)+' · '+clock(s.rows[0]?.stamp),s.key));
+select.onchange=()=>{location.hash=select.value;select.blur()};
+const card=(k,n)=>'<div><small>'+k+'</small><strong>'+fmt(n)+'</strong></div>';
+const cells=(stamp,count,values)=>'<td>'+clock(stamp)+'</td><td>'+fmt(count)+'</td>'+[0,1,-1,2,3,4].map(i=>'<td>'+fmt(i===-1&&values?values[0]-values[1]:values?.[i])+'</td>').join('');
+function render(){
+ const [key,order]=location.hash.slice(1).split(":"),current=sessions.find(s=>s.key===key);
+ const list=key?(current?[current]:[]):sessions;
+ select.value=current?.key||'';
+ el('scope').querySelector('h1').textContent=current?'Codex · '+label(current):'Codex · 项目用量';
+ const valid=list.filter(s=>s.totals),missing=list.length-valid.length+(key?0:data.missing||0);
+ const totals=[0,1,2,3,4].map(i=>valid.length?sum(valid,s=>s.totals[i]):null);
+ el('coverage').textContent=key&&!current?'所选会话暂不可用，请返回全部会话。':'已统计 '+valid.length+' 个会话 · 单位 token'+(missing?' · '+missing+' 个会话缺少数据':'');
+ el('metrics').innerHTML=['总用量','输入','其中缓存','输出','其中推理'].map((k,i)=>card(k,totals[[4,0,1,2,3][i]])).join('');
+ const rate=totals[0]?100*totals[1]/totals[0]:null;
+ el('ratio').style.width=Math.min(100,rate||0)+'%';
+ el('cache').textContent=rate===null?'暂无输入占比':'缓存占输入的 '+rate.toFixed(1)+'% · 非缓存输入 '+fmt(totals[0]-totals[1])+' token · 不计作记忆节省';
+ const memories=list.map(s=>s.memory).filter(m=>Number.isSafeInteger(m?.used)&&m.used>=0);
+ const comparable=memories.filter(m=>Number.isSafeInteger(m.baseline)&&m.baseline>0);
+ const base=sum(comparable,m=>m.baseline),delta=base-sum(comparable,m=>m.used);
+ el('status').textContent=memories.length?memories.length+' 个会话已计量':'暂无记录';
+ el('memory').innerHTML=card('已用 token',memories.length?sum(memories,m=>m.used):null)+card('可比基线',base||null)+card(delta<0?'增加 token':'节省 token',base?Math.abs(delta):null);
+ el('reason').textContent=!memories.length?'等待新的记忆恢复或检索输出，历史用量不回填。':!base?'暂无可比基线。':(delta<0?'增加 ':delta===0?'持平 ':'节省 ')+(100*Math.abs(delta)/base).toFixed(1)+'% · 仅对比有基线的 '+comparable.length+' 个会话';
+ const selected=!!key;
+  const rows=selected?[...(current?.rows||[])]:[...sessions];
+ const fresh=r=>{const n=selected?r.numbers:r.totals;return n?n[0]-n[1]:0};
+ if(order==='input')rows.sort((a,b)=>fresh(b)-fresh(a));
+ el('order').textContent=order==='input'?'按最近计量排序':'按非缓存输入排序';
+ el('order').onclick=()=>{location.hash=key+(order==='input'?'':':input')};
+ el('title').textContent=selected?(current?.grouped?'逐轮用量':'逐次调用用量'):'会话明细';
+ el('column').textContent=selected?'轮次':'会话';
+ el('note').innerHTML=selected?'<a href="#">返回项目汇总</a> · 按最近计量排序，无轮次标记的调用单列。':'点击会话编号查看逐轮记录，编号已匿名化。';
+ const skipped=sum(list,s=>s.skipped||0);
+ el('count').textContent=rows.length+' 条记录'+(skipped?' · 跳过 '+skipped+' 个不完整事件':'');
+ el('empty').hidden=!!rows.length;
+ document.querySelector('tbody').innerHTML=rows.map(r=>'<tr><td>'+(selected?(r.id>0?'#'+fmt(r.id):'—'):'<a href="#'+r.key+'">'+label(r)+'</a>')+'</td>'+(selected?cells(r.stamp,r.count,r.numbers):cells(r.rows[0]?.stamp,sum(r.rows,item=>item.count),r.totals))+'</tr>').join('');
+}
+window.onhashchange=render;
+render();
+let paused=false;
+function tick(){
+ const stale=Date.now()-data.at>15000;
+ el('state').textContent=(paused?'已暂停刷新':stale?'心跳超时 · 仅快照':'同步中')+' · '+clock(data.at);
+}
+el('pause').onclick=()=>{paused=!paused;el('pause').textContent=paused?'继续刷新':'暂停刷新';tick();if(!paused)location.reload()};
+tick();setInterval(tick,1000);
+setInterval(()=>{if(!paused&&!document.hidden&&document.activeElement!==select)location.reload()},4000);
+</script></html>
